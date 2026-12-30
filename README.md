@@ -13,6 +13,10 @@ Recover readable text from damaged Word, PowerPoint and OpenDocument files in yo
 
 The app reads the selected file in memory. It never writes back to the original. Start over clears the preview. Saved downloads remain on your device.
 
+## What changed in 1.1.2
+
+When only one PowerPoint slide survives, the preview and the saved text now include its source path, for example `ppt/slides/slide7.xml`. The number identifies the file inside the archive. The slide may have appeared in a different position during the presentation.
+
 ## Supported files
 
 | Format | Text sources |
