@@ -64,6 +64,13 @@ test("raw deflate, Unicode, escaping and tabs without a directory", async()=>{
   assert.equal(await read(part(xml("नमस्ते &amp; &lt;script&gt;</w:t><w:tab/><w:t>🌿"))),"नमस्ते & <script>\t🌿");
   assert.match(await page.textContent("#report"),/checksum matched/);
 });
+test("UTF-16 Word XML with either byte order keeps Unicode and checksum",async()=>{
+  const source=Buffer.from("\ufeff"+xml("नमस्ते 🌿"),"utf16le");
+  for(const data of [source,Buffer.from(source).swap16()]){
+    assert.equal(await read(part(data)),"नमस्ते 🌿");
+    assert.match(await page.textContent("#report"),/checksum matched/);
+  }
+});
 test("stored XML, multiple parts and unrelated entries",async()=>{
   const value=await read(Buffer.concat([part(xml("private"),"../word/document.xml"),part(xml("Title"),"word/header1.xml"),part(xml("Body"),undefined,0)]));
   assert.match(value,/Body[\s\S]*Title/);
