@@ -39,7 +39,7 @@ The online version downloads the app from GitHub Pages. File processing and expo
 
 DocRescue exports UTF-8 plain text. It does not rebuild an Office file or recover layout, images, passwords or missing bytes. Table cells appear as paragraphs. Text may include hidden or revised content, so check the output before sharing. A checksum match covers a single part and cannot prove the document is complete or authentic.
 
-Supported input is UTF-8 Office XML in stored or deflated ZIP entries. Encrypted files, binary .doc or .ppt, ZIP64, nonstandard part paths and severely damaged compressed streams may yield no text. Limits are 64 MiB input, 12 MiB of decoded XML, 64 matching records and 500,000 XML markup openings per part. Large files can briefly slow the tab. Use trusted documents only.
+DocRescue reads UTF-8 Office XML and UTF-16 Office XML with a byte order mark in stored or deflated ZIP entries. Encrypted files, binary .doc or .ppt, ZIP64, nonstandard part paths and severely damaged compressed streams may yield no text. Limits are 64 MiB input, 12 MiB of decoded XML, 64 matching records and 500,000 XML markup openings per part. Large files can briefly slow the tab. Use trusted documents only.
 
 ## Development
 

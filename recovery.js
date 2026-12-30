@@ -113,6 +113,12 @@ function openDocumentText(doc) {
   return out.join("").slice(1);
 }
 
+function decodeXml(bytes) {
+  if (bytes[0] === 0xff && bytes[1] === 0xfe) return new TextDecoder("utf-16le").decode(bytes);
+  if (bytes[0] === 0xfe && bytes[1] === 0xff) return new TextDecoder("utf-16be").decode(bytes);
+  return decoder.decode(bytes);
+}
+
 function extract(xml, format) {
   if (/<!DOCTYPE|<!ENTITY/i.test(xml)) throw Error("Unsupported XML declarations");
   if ((xml.match(/</g) || []).length > 500000) throw Error("Too many XML elements");
@@ -187,7 +193,7 @@ async function recover(buffer, format = "docx") {
       const result = u16(8) === 0 ? {data: input, complete: true} : await inflate(input, budget);
       if (!result || result.data.length > budget) { notes.push("XML size limit reached."); break; }
       budget -= result.data.length;
-      const {text, partial} = extract(decoder.decode(result.data), format);
+      const {text, partial} = extract(decodeXml(result.data), format);
       if (!text.trim()) throw Error("No readable text");
       const verified = result.complete && input.length === size &&
         crc32(result.data) === (entry?.crc ?? u32(14));
