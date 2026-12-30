@@ -43,6 +43,10 @@ drop.ondragover = () => drop.classList.add("active");
 drop.ondragleave = () => drop.classList.remove("active");
 drop.ondrop = e => {
   drop.classList.remove("active");
+  if (e.dataTransfer.files.length > 1) {
+    byId("status").textContent = "Please choose one file at a time.";
+    return;
+  }
   openFile(e.dataTransfer.files[0]);
 };
 byId("save").onclick = () => download(byId("preview").textContent,"recovered");
