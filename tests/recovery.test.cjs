@@ -145,6 +145,18 @@ test("ODT preserves headings, spans, repeated spaces and tabs",async()=>{
   const data=od('<text:h>Title</text:h><text:p>A<text:s text:c="3"/><text:span>B</text:span><text:tab/>C<text:line-break/>D</text:p>');
   assert.equal(await read(part(data,"content.xml"),true,"sample.odt"),"Title\nA   B\tC\nD");
 });
+for (const ext of ["odt","odp"]) {
+  test(ext+" excludes annotation paragraphs and headings from the preview and download",async()=>{
+    const inline="<text:p>Before<office:annotation><text:p>Reviewer note</text:p></office:annotation>After</text:p>";
+    const note='<o:annotation xmlns:o="urn:oasis:names:tc:opendocument:xmlns:office:1.0"><text:h>Review title</text:h><text:p>More notes</text:p></o:annotation>';
+    for (const [body,expected] of [[inline,"BeforeAfter"],[inline+note+"<text:p>Next</text:p>","BeforeAfter\nNext"]]) {
+      assert.equal(await read(part(od(body),"content.xml"),true,"sample."+ext),expected);
+      const download=page.waitForEvent("download");
+      await page.click("#save");
+      assert.equal(fs.readFileSync(await (await download).path(),"utf8"),expected);
+    }
+  });
+}
 test("ODP retains complete paragraphs before XML damage",async()=>{
   const data=od("<text:p>Safe</text:p><text:p>lost").split("</office:body>")[0];
   assert.equal(await read(part(data,"content.xml"),true,"sample.odp"),"Safe");
