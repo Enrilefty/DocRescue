@@ -5,7 +5,9 @@ let busy = false;
 function download(content, suffix) {
   const link = document.createElement("a");
   link.href = URL.createObjectURL(new Blob([content], {type:"text/plain;charset=utf-8"}));
-  link.download = "DocRescue-" + suffix + ".txt";
+  const base = byId("filename").textContent.replace(/\.[^.]+$/, "")
+    .replace(/[<>:"/\\|?*\x00-\x1f\u202a-\u202e\u2066-\u2069]/g, "").replace(/^[. ]+|[. ]+$/g, "");
+  link.download = (base || "DocRescue") + "-" + suffix + ".txt";
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 10000);
 }
