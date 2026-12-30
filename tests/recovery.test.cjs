@@ -81,8 +81,18 @@ test("checksum mismatch",async()=>{
 });
 test("damaged main part does not hide intact footer",async()=>{
   const data=Buffer.concat([part("broken"),part(xml("footer"),"word/footer1.xml")]);
-  assert.equal(await read(data),"footer");
+  const expected="— word/footer1.xml —\nfooter";
+  assert.equal(await read(data),expected);
+  const download=page.waitForEvent("download");
+  await page.click("#save");
+  assert.equal(fs.readFileSync(await (await download).path(),"utf8"),expected);
   assert.match(await page.textContent("#report"),/Main document unavailable/);
+});
+test("a lone Word header or note keeps its source, but the body stays plain",async()=>{
+  for(const name of ["word/header2.xml","word/footnotes.xml","word/endnotes.xml"]){
+    assert.equal(await read(part(xml("Garden"),name)),"— "+name+" —\nGarden");
+  }
+  assert.equal(await read(part(xml("Garden"))),"Garden");
 });
 test("rejects encryption, empty input, DTD, oversized XML, other formats",async()=>{
   assert.match(await read(part(xml("hidden"),undefined,0,1),false),/encrypted/);
