@@ -134,6 +134,13 @@ test("PPTX sorts numerically, excludes notes and salvages broken slides",async()
   assert.doesNotMatch(value,/private note/);
   assert.match(await page.textContent("#report"),/slide3.xml.*Missing/);
 });
+test("single surviving PPTX slide keeps its part label in preview and download",async()=>{
+  const value=await read(part(slide("Garden"),"ppt/slides/slide7.xml"),true,"sample.pptx");
+  assert.equal(value,"— ppt/slides/slide7.xml —\nGarden");
+  const download=page.waitForEvent("download");
+  await page.click("#save");
+  assert.equal(fs.readFileSync(await (await download).path(),"utf8"),"— ppt/slides/slide7.xml —\nGarden");
+});
 test("ODT preserves headings, spans, repeated spaces and tabs",async()=>{
   const data=od('<text:h>Title</text:h><text:p>A<text:s text:c="3"/><text:span>B</text:span><text:tab/>C<text:line-break/>D</text:p>');
   assert.equal(await read(part(data,"content.xml"),true,"sample.odt"),"Title\nA   B\tC\nD");

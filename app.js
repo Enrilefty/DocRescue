@@ -27,7 +27,7 @@ async function openFile(f) {
         " characters · " + (p.verified ? "checksum matched" : "review needed")),
       ...notes
     ].join("\n");
-    byId("preview").textContent = parts.map(p => parts.length === 1 ? p.text :
+    byId("preview").textContent = parts.map(p => parts.length === 1 && format !== "pptx" ? p.text :
       "— " + p.name + " —\n" + p.text).join("\n\n");
     byId("status").textContent = "";
     byId("intro").hidden = true;
