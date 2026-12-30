@@ -49,6 +49,10 @@ To use installed Microsoft Edge, set EDGE=1 before running the tests. Tests crea
 
 ## Contributing
 
+[Find an open first issue](https://github.com/kardoonIN/DocRescue/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22%20no%3Aassignee) · [Walk through your first change](CONTRIBUTING.md)
+
+You can also help without coding. Try the damaged sample, then tell us which warning was unclear and what you expected it to say. Keep private documents and their contents out of reports.
+
 Please report the browser version, failure message and steps using invented text. Never attach private or sensitive files. For a recovery change, add a generated fixture and a test showing what survives and what must be flagged. Run the browser suite before sending a pull request. Keep the offline app free of remote resources.
 
 MIT licensed.
