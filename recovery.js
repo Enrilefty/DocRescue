@@ -62,7 +62,54 @@ async function inflate(bytes, budget) {
   return {data, complete};
 }
 
-function extract(xml) {
+const drawing = new Set([
+  "http://schemas.openxmlformats.org/drawingml/2006/main",
+  "http://purl.oclc.org/ooxml/drawingml/main"
+]);
+const odText = "urn:oasis:names:tc:opendocument:xmlns:text:1.0";
+const odOffice = "urn:oasis:names:tc:opendocument:xmlns:office:1.0";
+const formats = {
+  docx: {path: word, root: /<(?:[\w.-]+:)?(?:document|hdr|ftr|footnotes|endnotes)\b[^>]*>/},
+  pptx: {path: /^ppt\/slides\/slide\d+\.xml$/, root: /<(?:[\w.-]+:)?sld\b[^>]*>/},
+  odt: {path: /^content\.xml$/, root: /<(?:[\w.-]+:)?document-content\b[^>]*>/},
+  odp: {path: /^content\.xml$/, root: /<(?:[\w.-]+:)?document-content\b[^>]*>/}
+};
+
+function openDocumentText(doc) {
+  const out = [];
+  let extraSpaces = 0;
+  const nodes = doc.createTreeWalker(doc, NodeFilter.SHOW_ELEMENT);
+  while (nodes.nextNode()) {
+    const el = nodes.currentNode;
+    if (el.namespaceURI !== odText || !["p","h"].includes(el.localName)) continue;
+    out.push("\n");
+    const children = doc.createTreeWalker(el, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT |
+      NodeFilter.SHOW_CDATA_SECTION, {
+      acceptNode(node) {
+        if (node.nodeType !== 1) return NodeFilter.FILTER_ACCEPT;
+        if (node.namespaceURI === odOffice && node.localName === "annotation") return NodeFilter.FILTER_REJECT;
+        if (node.namespaceURI === odText && ["p","h"].includes(node.localName)) return NodeFilter.FILTER_REJECT;
+        return NodeFilter.FILTER_ACCEPT;
+      }
+    });
+    while (children.nextNode()) {
+      const node = children.currentNode;
+      if (node.nodeType !== 1) { out.push(node.data); continue; }
+      if (node.namespaceURI !== odText) continue;
+      if (node.localName === "tab") out.push("\t");
+      if (node.localName === "line-break") out.push("\n");
+      if (node.localName === "s") {
+        const count = Number(node.getAttributeNS(odText,"c") ?? 1);
+        if (!Number.isSafeInteger(count) || count < 1 || (extraSpaces += count) > 1000000)
+          throw Error("Invalid or excessive space count");
+        out.push(" ".repeat(count));
+      }
+    }
+  }
+  return out.join("").slice(1);
+}
+
+function extract(xml, format) {
   if (/<!DOCTYPE|<!ENTITY/i.test(xml)) throw Error("Unsupported XML declarations");
   if ((xml.match(/</g) || []).length > 500000) throw Error("Too many XML elements");
   const parser = new DOMParser();
@@ -71,7 +118,7 @@ function extract(xml) {
   const partial = !!doc.querySelector("parsererror");
   if (partial) {
     // Keep only complete Word paragraphs. Retain the original namespace declarations.
-    const opening = xml.match(/<([\w.-]+:)?(?:document|hdr|ftr|footnotes|endnotes)\b[^>]*>/);
+    const opening = xml.match(formats[format].root);
     if (!opening) throw Error("Missing XML root");
     const paragraphs = [];
     let start = -1;
@@ -89,11 +136,13 @@ function extract(xml) {
     doc = parse(opening[0] + paragraphs.join("") + "</" + root + ">");
     if (doc.querySelector("parsererror")) throw Error("Broken paragraph markup");
   }
+  if (format === "odt" || format === "odp") return {text: openDocumentText(doc), partial};
+  const allowed = format === "pptx" ? drawing : namespaces;
   const out = [];
   const walker = doc.createTreeWalker(doc, NodeFilter.SHOW_ELEMENT);
   while (walker.nextNode()) {
     const el = walker.currentNode;
-    if (!namespaces.has(el.namespaceURI)) continue;
+    if (!allowed.has(el.namespaceURI)) continue;
     switch (el.localName) {
       case "p": out.push("\n"); break;
       case "t": for (const child of el.childNodes) {
@@ -107,7 +156,7 @@ function extract(xml) {
   return {text: out.join("").replace(/^\n/, ""), partial};
 }
 
-async function recover(buffer) {
+async function recover(buffer, format = "docx") {
   if (buffer.byteLength > MAX_FILE) throw Error("Choose a file up to 64 MiB.");
   const view = new DataView(buffer), bytes = new Uint8Array(buffer);
   const sizes = directory(view);
@@ -120,7 +169,7 @@ async function recover(buffer) {
     const u32 = n => view.getUint32(i + n, true);
     if (u16(26) > 80) continue;
     const name = decoder.decode(bytes.subarray(i + 30, i + 30 + u16(26)));
-    if (!word.test(name) || seen.has(name)) continue;
+    if (!formats[format].path.test(name) || seen.has(name)) continue;
     if (++attempts > 64 || budget <= 0) { notes.push("Recovery limit reached."); break; }
     const start = i + 30 + u16(26) + u16(28);
     const entry = sizes?.get(i);
@@ -134,7 +183,7 @@ async function recover(buffer) {
       const result = u16(8) === 0 ? {data: input, complete: true} : await inflate(input, budget);
       if (!result || result.data.length > budget) { notes.push("XML size limit reached."); break; }
       budget -= result.data.length;
-      const {text, partial} = extract(decoder.decode(result.data));
+      const {text, partial} = extract(decoder.decode(result.data), format);
       if (!text.trim()) throw Error("No readable text");
       const verified = result.complete && input.length === size &&
         crc32(result.data) === (entry?.crc ?? u32(14));
@@ -143,7 +192,10 @@ async function recover(buffer) {
       seen.add(name);
     } catch (err) { notes.push(name + ": " + err.message); }
   }
-  if (!seen.has("word/document.xml")) notes.push("Main document unavailable.");
+  if (format === "docx" && !seen.has("word/document.xml")) notes.push("Main document unavailable.");
   parts.sort((a,b) => a.name.localeCompare(b.name, "en", {numeric:true}));
+  if (format === "pptx" && parts.length) {
+    notes.push("Slides are listed by file number. Presentation order may differ.");
+  }
   return {parts, notes};
 }

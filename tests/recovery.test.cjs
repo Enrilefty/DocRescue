@@ -82,3 +82,32 @@ test("sample, both downloads, reset and mobile width",async()=>{
   await page.click("#reset");
   assert.equal(await page.textContent("#preview"),"");
 });
+const draw="http://schemas.openxmlformats.org/drawingml/2006/main";
+const slide=s=>'<p:sld xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:a="'+draw+'"><a:p><a:r><a:t>'+s+'</a:t></a:r></a:p></p:sld>';
+const od=s=>'<office:document-content xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0"><office:body>'+s+'</office:body></office:document-content>';
+test("PPTX sorts numerically, excludes notes and salvages broken slides",async()=>{
+  const input=Buffer.concat([
+    part(slide("last"),"ppt/slides/slide10.xml"),
+    part(slide("private note"),"ppt/notesSlides/notesSlide1.xml"),
+    part(slide("first").slice(0,-8),"ppt/slides/slide2.xml"),
+    part("corrupt","ppt/slides/slide3.xml")
+  ]);
+  const value=await read(input,true,"sample.PPTX");
+  assert.match(value,/first[\s\S]*last/);
+  assert.doesNotMatch(value,/private note/);
+  assert.match(await page.textContent("#report"),/slide3.xml.*Missing/);
+});
+test("ODT preserves headings, spans, repeated spaces and tabs",async()=>{
+  const data=od('<text:h>Title</text:h><text:p>A<text:s text:c="3"/><text:span>B</text:span><text:tab/>C<text:line-break/>D</text:p>');
+  assert.equal(await read(part(data,"content.xml"),true,"sample.odt"),"Title\nA   B\tC\nD");
+});
+test("ODP retains complete paragraphs before XML damage",async()=>{
+  const data=od("<text:p>Safe</text:p><text:p>lost").split("</office:body>")[0];
+  assert.equal(await read(part(data,"content.xml"),true,"sample.odp"),"Safe");
+  assert.match(await page.textContent("#report"),/review needed/);
+});
+test("ODF space expansion is bounded and Word paths are excluded",async()=>{
+  const data=od('<text:p><text:s text:c="9999999999"/></text:p>');
+  assert.match(await read(part(data,"content.xml"),false,"sample.odt"),/excessive/);
+  await read(part(xml("wrong")),false,"sample.pptx");
+});

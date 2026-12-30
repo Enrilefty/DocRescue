@@ -14,9 +14,11 @@ async function openFile(f) {
   busy = true;
   byId("status").textContent = "Reading locally…";
   try {
-    if (!/\.docx$/i.test(f.name) || f.size > MAX_FILE) throw Error("Choose a .docx file up to 64 MiB.");
-    const {parts,notes} = await recover(await f.arrayBuffer());
-    if (!parts.length) throw Error("No readable Word text found. Try another copy.\n" + notes.join("\n"));
+    const format = f.name.split(".").pop().toLowerCase();
+    if (!Object.hasOwn(formats, format) || f.size > MAX_FILE)
+      throw Error("Choose a DOCX, PPTX, ODT or ODP file up to 64 MiB.");
+    const {parts,notes} = await recover(await f.arrayBuffer(), format);
+    if (!parts.length) throw Error("No readable text found. Try another copy.\n" + notes.join("\n"));
     byId("filename").textContent = f.name;
     byId("report").textContent = [
       ...parts.map(p => p.name + " · " + p.text.length.toLocaleString() +

@@ -24,3 +24,4 @@ footer{margin:32px auto 0;border-top:1px solid #d5ded8;padding:18px 0}
 #report{font-size:15px;text-align:left;background:#e5eee7;border-radius:12px;padding:18px}
 pre{background:white;padding:22px;max-height:45vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;text-align:left;font:18px/1.7 Georgia,serif;border:1px solid #d5ded8;border-radius:12px}
 @media(max-width:480px){header{padding:14px 0}small{font-size:11px}button{margin:4px}main{padding-top:4vh}}
+footer a{color:#135748;display:inline-block;padding:10px 4px}

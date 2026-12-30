@@ -3,19 +3,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
-<title>DocRescue · Recover Word text</title>
+<title>DocRescue · Recover document and slide text</title>
 <link rel="stylesheet" href="style.css">
-<header><strong><span>✚</span> DocRescue</strong><small>● &nbsp; Offline workspace</small></header>
+<header><strong><span>✚</span> DocRescue</strong><small>● &nbsp; Local processing</small></header>
 <main>
 <section id="intro">
-<div class="label">WORD DOCUMENT RECOVERY</div>
+<div class="label">DOCUMENT &amp; SLIDE RECOVERY</div>
 <h1>Get your words back.</h1>
-<p>Recover readable text from a damaged Word file.<br>Your document stays on this device.</p>
+<p>Recover readable text from a damaged document or presentation.<br>Your document stays on this device.</p>
 <div id="drop">
 <svg viewBox="0 0 96 88" width="96" aria-hidden="true"><g stroke="#135748" stroke-width="2.5" stroke-linejoin="round"><path fill="#bfe4cc" d="M14 13h48v62H14z" transform="rotate(-12 38 44)"/><path fill="white" d="M28 6h34l15 16v55H28z"/><path fill="#dbeee2" d="M61 6v17h16"/><path d="M38 34h27M38 43h27M38 52h16"/><circle fill="#f8cd72" cx="73" cy="65" r="17"/><path d="M73 56v18M64 65h18"/></g></svg>
-<h2>Drop a .docx file here</h2>
-<button id="choose">Choose document</button><input type="file" id="file" accept=".docx" hidden>
-<p>Up to 64 MiB · Original file stays unchanged</p>
+<h2>Drop a document here</h2>
+<button id="choose">Choose document</button><input type="file" id="file" accept=".docx,.pptx,.odt,.odp" hidden>
+<p>DOCX · PPTX · ODT · ODP &nbsp; / &nbsp; Up to 64 MiB</p>
 </div>
 <button class="link" id="demo">Try a damaged sample →</button>
 </section>
@@ -27,7 +27,7 @@
 <pre id="preview" tabindex="0" aria-label="Recovered text"></pre>
 <button id="save">Save text (.txt)</button> <button class="outline" id="log">Save report</button>
 </section>
-<footer>Text only · Formatting, images and original layout are not restored. Review recovered text before using it.</footer>
+<footer>Text only · Formatting, images and original layout are not restored. Review recovered text before using it.<br><a href="https://github.com/kardoonIN/DocRescue/releases/latest/download/DocRescue.zip">Download offline</a> · <a href="https://github.com/kardoonIN/DocRescue/issues">Feedback and contributions</a></footer>
 </main>
 <script src="recovery.js"></script><script src="app.js"></script>
 </html>
