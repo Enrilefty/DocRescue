@@ -78,7 +78,11 @@ const formats = {
 function openDocumentText(doc) {
   const out = [];
   let extraSpaces = 0;
-  const nodes = doc.createTreeWalker(doc, NodeFilter.SHOW_ELEMENT);
+  const isAnnotation = node => node.namespaceURI === odOffice && node.localName === "annotation";
+  // An annotation can contain paragraphs of its own. Prune it in both walks.
+  const nodes = doc.createTreeWalker(doc, NodeFilter.SHOW_ELEMENT, {
+    acceptNode: node => isAnnotation(node) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT
+  });
   while (nodes.nextNode()) {
     const el = nodes.currentNode;
     if (el.namespaceURI !== odText || !["p","h"].includes(el.localName)) continue;
@@ -87,7 +91,7 @@ function openDocumentText(doc) {
       NodeFilter.SHOW_CDATA_SECTION, {
       acceptNode(node) {
         if (node.nodeType !== 1) return NodeFilter.FILTER_ACCEPT;
-        if (node.namespaceURI === odOffice && node.localName === "annotation") return NodeFilter.FILTER_REJECT;
+        if (isAnnotation(node)) return NodeFilter.FILTER_REJECT;
         if (node.namespaceURI === odText && ["p","h"].includes(node.localName)) return NodeFilter.FILTER_REJECT;
         return NodeFilter.FILTER_ACCEPT;
       }
