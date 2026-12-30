@@ -1,0 +1,11 @@
+{
+  "name": "docrescue-offline",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "test": "node --test tests/*.test.cjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.66.1"
+  }
+}
