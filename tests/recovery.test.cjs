@@ -91,6 +91,20 @@ test("rejects encryption, empty input, DTD, oversized XML, other formats",async(
   assert.match(await read(part(xml("a".repeat(13*1024*1024))),false),/limit/);
   await read(part(xml("x")),false,"bad.doc");
 });
+test("download names use the current document after reset",async()=>{
+  await load();
+  for(const [name,base] of [["notes.v2.DOCX","notes.v2"],["re:port?.docx","report"],["....docx","DocRescue"],["new.docx","new"]]){
+    await page.setInputFiles("#file",{name,mimeType:"application/octet-stream",buffer:part(xml("Text"))});
+    await page.waitForSelector("#preview");
+    for(const [button,suffix] of [["save","recovered"],["log","report"]]){
+      const download=page.waitForEvent("download");
+      await page.click("#"+button);
+      assert.equal((await download).suggestedFilename(),base+"-"+suffix+".txt");
+    }
+    await page.click("#reset");
+    assert.equal(await page.textContent("#filename"),"");
+  }
+});
 test("sample, both downloads, reset and mobile width",async()=>{
   await page.setViewportSize({width:375,height:780});
   await load();
