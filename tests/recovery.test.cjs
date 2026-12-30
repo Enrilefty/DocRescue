@@ -37,6 +37,29 @@ async function read(buffer,ok=true,name="sample.docx"){
   assert.equal(await page.isVisible("#result"),ok,await page.textContent("#status"));
   return page.textContent(ok?"#preview":"#status");
 }
+test("multiple dropped files stay unread and a single drop still works",async()=>{
+  await load();
+  await page.evaluate(()=>{
+    const read=File.prototype.arrayBuffer;
+    window.reads=[];
+    File.prototype.arrayBuffer=function(){window.reads.push(this.name);return read.call(this)};
+  });
+  const dropFiles=names=>page.evaluate(({names,bytes})=>{
+    const dataTransfer=new DataTransfer();
+    for(const name of names) dataTransfer.items.add(new File([new Uint8Array(bytes)],name));
+    document.getElementById("drop").dispatchEvent(new DragEvent("drop",{dataTransfer}));
+  },{names,bytes:[...part(xml("Recovered"))]});
+  await dropFiles(["one.docx","two.docx"]);
+  assert.deepEqual(await page.evaluate(()=>window.reads),[]);
+  assert.match(await page.textContent("#status"),/choose one file/i);
+  assert.equal(await page.isEnabled("#choose"),true);
+  assert.equal(await page.isVisible("#result"),false);
+  await dropFiles(["single.docx"]);
+  await page.waitForFunction(()=>!busy);
+  assert.deepEqual(await page.evaluate(()=>window.reads),["single.docx"]);
+  assert.equal(await page.textContent("#preview"),"Recovered");
+  assert.equal(await page.textContent("#status"),"");
+});
 test("raw deflate, Unicode, escaping and tabs without a directory", async()=>{
   assert.equal(await read(part(xml("नमस्ते &amp; &lt;script&gt;</w:t><w:tab/><w:t>🌿"))),"नमस्ते & <script>\t🌿");
   assert.match(await page.textContent("#report"),/checksum matched/);
